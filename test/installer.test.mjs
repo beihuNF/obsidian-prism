@@ -937,7 +937,21 @@ test(
       const installRes = JSON.parse(fs.readFileSync(outInstall, 'utf8'));
       assert.equal(installRes.ok, true);
       assert.equal(installRes.nativePluginDeployed, true);
-      assert.equal(installRes.nativeDaemonStarted, true, 'Setup must immediately boot native 5-channel daemon');
+      if (installRes.nativeDaemonStarted !== true) {
+        const pidFile = path.join(nativePluginDir, '.daemon.pid');
+        const logFile = path.join(nativePluginDir, 'daemon.log');
+        const pfNode = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'nodejs', 'node.exe');
+        const diag = {
+          installRes,
+          hasPidFile: fs.existsSync(pidFile),
+          pidContent: fs.existsSync(pidFile) ? fs.readFileSync(pidFile, 'utf8') : null,
+          daemonLogTail: fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8').slice(-600) : null,
+          pfNodeExists: fs.existsSync(pfNode),
+          agExeEnv: bareEnv.AG_PRISM_ELECTRON_EXE || null,
+          realAgExists: Boolean(realAgExe && fs.existsSync(realAgExe)),
+        };
+        assert.equal(installRes.nativeDaemonStarted, true, 'Setup must immediately boot native 5-channel daemon; DIAG=' + JSON.stringify(diag));
+      }
 
       await runExe(
         installerExe,
